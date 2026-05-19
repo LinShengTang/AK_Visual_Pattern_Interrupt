@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AK Visual Pattern Interrupt Manual｜前 0.5 秒視覺截停補丁</title>
+<style>
+:root{
+  --ink:#172033;--muted:#64748b;--line:#d6e0ee;--pink:#db2777;--purple:#7c3aed;--blue:#2563eb;--green:#15803d;--amber:#b45309;--red:#b91c1c;--shadow:0 18px 48px rgba(83,24,93,.16);--radius:20px;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);line-height:1.78;background:radial-gradient(circle at 6% 0%,rgba(219,39,119,.18),transparent 28%),radial-gradient(circle at 94% 12%,rgba(124,58,237,.16),transparent 32%),linear-gradient(135deg,#fdf2f8,#f8fafc 48%,#f5f3ff)}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(124,58,237,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(124,58,237,.05) 1px,transparent 1px);background-size:30px 30px}
+nav{position:sticky;top:0;z-index:30;background:rgba(15,23,42,.94);backdrop-filter:blur(14px);color:#fff;border-bottom:3px solid var(--pink)}
+.nav-inner{max-width:1200px;margin:0 auto;display:flex;gap:8px;align-items:center;padding:10px 18px;overflow-x:auto}.logo{font-weight:900;white-space:nowrap;margin-right:10px;letter-spacing:-.03em}.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--pink);font-weight:800;white-space:nowrap}
+nav a{color:#fbcfe8;text-decoration:none;font-size:13px;padding:7px 9px;border-radius:999px;white-space:nowrap}nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+.wrap{max-width:1200px;margin:0 auto;padding:34px 18px 84px;position:relative}
+.hero{padding:46px 36px;border-radius:32px;background:linear-gradient(135deg,rgba(248,250,252,.96),rgba(253,242,248,.90));box-shadow:var(--shadow);border:1px solid rgba(219,39,119,.22);margin-bottom:24px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;right:-120px;top:-120px;width:330px;height:330px;border-radius:50%;background:radial-gradient(circle,rgba(219,39,119,.18),transparent 68%)}
+.kicker{font-size:13px;color:var(--pink);font-weight:900;letter-spacing:.14em;text-transform:uppercase}h1{font-size:clamp(36px,6vw,66px);line-height:1.02;margin:12px 0 14px;letter-spacing:-.065em;color:#0f172a}.hero p{font-size:18px;color:#475569;max-width:860px;margin:0}
+.callout{margin-top:22px;border-left:5px solid var(--pink);background:rgba(219,39,119,.08);padding:16px 18px;border-radius:16px;color:#831843;font-weight:800}
+.section{margin-top:36px}.section h2{font-size:30px;margin:0 0 8px;letter-spacing:-.04em;color:#0f172a}.section-desc{margin:0 0 16px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.card{grid-column:span 6;background:rgba(248,250,252,.94);border:1px solid rgba(148,163,184,.32);border-radius:var(--radius);padding:22px;box-shadow:0 12px 28px rgba(15,23,42,.08)}.card.full{grid-column:span 12}.card.third{grid-column:span 4}
+h3{font-size:20px;margin:0 0 10px;color:#0f172a}ul{margin:8px 0;padding-left:22px}li{margin:5px 0}.small{font-size:13px;color:var(--muted)}
+.good{border-left:5px solid var(--green)}.warn{border-left:5px solid var(--red)}.pink{border-left:5px solid var(--pink)}.purple{border-left:5px solid var(--purple)}.blue{border-left:5px solid var(--blue)}.amber{border-left:5px solid var(--amber)}
+.table-wrap{overflow-x:auto;border-radius:18px;border:1px solid var(--line);background:white;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:820px;background:white}th,td{padding:12px 14px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top;font-size:14px}th{background:#fce7f3;color:#831843;font-weight:900;white-space:nowrap}tr:last-child td{border-bottom:none}
+.code{background:#0f172a;color:#fce7f3;border-radius:14px;padding:15px;overflow-x:auto;font-family:"JetBrains Mono","Consolas",monospace;font-size:13px;line-height:1.7}
+.checklist{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.check{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.footer{margin-top:48px;padding:18px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+@media(max-width:900px){.card,.card.third{grid-column:span 12}.hero{padding:30px 22px}.checklist{grid-template-columns:1fr}}
+@media print{nav{display:none}body{background:#fff}body:before{display:none}.hero,.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<nav><div class="nav-inner"><div class="logo">AK Creator Monetization</div><div class="badge">Visual Interrupt</div><a href="#definition">定義</a><a href="#types">七種類型</a><a href="#canvas">Canvas</a><a href="#check">檢查表</a><a href="#diagnosis">診斷</a><a href="#tools">工具</a></div></nav>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">AK Reinforcement Module v1.0</div>
+  <h1>Hook 不只要寫得好，<br>還要讓眼睛先停下。</h1>
+  <p>短影音前 0.5 秒，觀眾常常還沒讀懂文字就滑走。Visual Pattern Interrupt 的任務，是把 Hook 轉成第一幀、第一個動作與第一個畫面決策。</p>
+  <div class="callout">本模組補強 Hook，不取代 Hook。它不是花俏剪輯，也不是流量保證，而是降低「觀眾還沒讀到 Hook 就滑走」的機率。</div>
+</section>
+
+<section class="section" id="definition">
+  <h2>1. 視覺截停是什麼？</h2>
+  <div class="grid">
+    <div class="card good"><h3>一句話定義</h3><p>視覺截停是在短影音前 0–0.5 秒，用第一幀畫面、動作、構圖、字幕或場景反差打斷滑動慣性，讓受眾願意停下來理解 Hook 的視覺設計系統。</p></div>
+    <div class="card pink"><h3>白話理解</h3><p>Hook 是你說的第一句話；視覺截停是觀眾還沒聽懂那句話前，先讓他「眼睛停一下」的畫面安排。</p></div>
+    <div class="card full warn"><h3>它不是什麼</h3><ul><li>不是亂閃。</li><li>不是大量特效。</li><li>不是恐嚇標題。</li><li>不是低質感聳動。</li><li>不是平台推薦保證。</li><li>不是取代 Hook 文案。</li></ul></div>
+  </div>
+</section>
+
+<section class="section" id="types">
+  <h2>2. 七種視覺截停類型</h2>
+  <div class="grid">
+    <div class="card third pink"><h3>1 畫面反差</h3><p>用和受眾平常預期不一致的畫面製造停頓。例：一張被劃掉的錯誤清單。</p></div>
+    <div class="card third purple"><h3>2 動作中斷</h3><p>突然拿起、推近、遮住鏡頭、從畫面外切入。動作要服務內容。</p></div>
+    <div class="card third blue"><h3>3 構圖異常</h3><p>用不尋常的位置、距離、比例或留白，讓觀眾覺得和平常不一樣。</p></div>
+    <div class="card third amber"><h3>4 道具截停</h3><p>用具象物品承載抽象痛點，例如一疊工具清單代表資訊過載。</p></div>
+    <div class="card third good"><h3>5 字幕遮罩</h3><p>第一幀用大字、框線或遮罩把痛點直接放到畫面上。最多一個核心句。</p></div>
+    <div class="card third purple"><h3>6 場景切換</h3><p>用兩個畫面快速對比：工具清單滿滿 → 作品區空白。</p></div>
+    <div class="card full blue"><h3>7 首幀證據</h3><p>第一幀直接放證據、數字、案例或對照圖。不可偽造數據、不可暴露個資、不可暗示保證結果。</p></div>
+  </div>
+</section>
+
+<section class="section" id="canvas">
+  <h2>3. Visual Hook Canvas</h2>
+  <p class="section-desc">每支短影音開拍前，先填這 6 欄。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>欄位</th><th>要回答的問題</th></tr></thead>
+      <tbody>
+        <tr><td>Hook 文案</td><td>你要說的第一個承諾是什麼？</td></tr>
+        <tr><td>第一幀畫面</td><td>影片第一個靜止畫面會看到什麼？</td></tr>
+        <tr><td>視覺截停類型</td><td>反差、動作、構圖、道具、字幕、切換、證據，選哪一種？</td></tr>
+        <tr><td>第一個動作</td><td>前 0.5 秒是否有一個清楚動作？</td></tr>
+        <tr><td>畫面文字</td><td>第一幀最多出現哪一句？</td></tr>
+        <tr><td>為什麼會停？</td><td>這個視覺訊號和受眾痛點有什麼關係？</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card full" style="margin-top:16px"><div class="code">風險檢查：
+[ ] 不是標題黨
+[ ] 不是恐嚇
+[ ] 和內容承諾一致
+[ ] 畫面安全、不誤導</div></div>
+</section>
+
+<section class="section" id="check">
+  <h2>4. 首幀檢查表</h2>
+  <div class="checklist">
+    <div class="check"><strong>靜音也能看懂？</strong><br>第一幀在沒聲音時，是否仍能讓人理解大概問題？</div>
+    <div class="check"><strong>和受眾痛點有關？</strong><br>不是只為了怪，而是和受眾正在卡的事情有關。</div>
+    <div class="check"><strong>0.5 秒內能理解？</strong><br>不要放太多字或太複雜畫面。</div>
+    <div class="check"><strong>只有一個主要訊號？</strong><br>首幀不要同時塞三個重點。</div>
+    <div class="check"><strong>和 Hook 文案一致？</strong><br>畫面承諾和內容不要斷裂。</div>
+    <div class="check"><strong>不誇大、不恐嚇？</strong><br>不能為了停下而犧牲信任。</div>
+  </div>
+</section>
+
+<section class="section" id="diagnosis">
+  <h2>5. Failure Diagnosis</h2>
+  <div class="table-wrap"><table><thead><tr><th>失敗</th><th>症狀</th><th>根因</th><th>修正</th></tr></thead><tbody>
+    <tr><td>文案不差但前段滑走</td><td>Hook 沒被讀到</td><td>首幀太普通</td><td>加畫面反差或字幕遮罩。</td></tr>
+    <tr><td>視覺很花但留存差</td><td>停下但不看完</td><td>視覺和內容無關</td><td>回到 Signal / Hook 對齊。</td></tr>
+    <tr><td>開頭像廣告</td><td>快速滑走</td><td>太像銷售素材</td><td>改用痛點或證據開場。</td></tr>
+    <tr><td>字幕太多</td><td>0.5 秒讀不完</td><td>首幀訊息過載</td><td>只留一句。</td></tr>
+    <tr><td>動作太浮誇</td><td>觀眾反感</td><td>為了中斷而中斷</td><td>動作要服務內容。</td></tr>
+    <tr><td>吸引錯人</td><td>DM 品質差</td><td>視覺吸到泛流量</td><td>回 Strategy / Audience。</td></tr>
+  </tbody></table></div>
+</section>
+
+<section class="section" id="tools">
+  <h2>6. 工具對接</h2>
+  <div class="grid">
+    <div class="card blue"><h3>Hub</h3><p>放在補強模組：Visual Pattern Interrupt｜前 0.5 秒視覺截停 / 首幀設計。</p></div>
+    <div class="card purple"><h3>Screenwriter Pro</h3><p>可加入 First Frame Guidance、Visual Interrupt Type、First Action、On-screen Text、Visual Risk Check。</p></div>
+    <div class="card pink"><h3>v6.5</h3><p>可生成 first-frame prompt、pin cover、thumbnail、visual reference，並送 Image Compare A/B/C。</p></div>
+    <div class="card good"><h3>Performance</h3><p>追蹤 0–1 秒留存、3 秒留存、Hook hold rate、重看、看後進主頁。</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>7. 不可以誇大的說法</h2>
+  <div class="grid">
+    <div class="card warn"><h3>視覺截停保證爆紅</h3><p>錯。它只降低觀眾還沒讀到 Hook 就滑走的機率。</p></div>
+    <div class="card warn"><h3>越誇張越好</h3><p>錯。視覺要服務內容，不是為了怪而怪。</p></div>
+    <div class="card warn"><h3>Pattern Interrupt 可以取代內容價值</h3><p>錯。停下只是開始，內容仍要兌現承諾。</p></div>
+    <div class="card warn"><h3>演算法一定偏好某種視覺</h3><p>錯。不能把實務觀察寫成平台公式。</p></div>
+  </div>
+</section>
+
+<div class="footer"><strong>AK Visual Pattern Interrupt Manual v1.0</strong><br>本手冊為 Hook 補強模組，不保證流量、完播或轉化。目標是讓 Hook 在被理解前，先被看見。</div>
+</main>
+</body>
+</html>
